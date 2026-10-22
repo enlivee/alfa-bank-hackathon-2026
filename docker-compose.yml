@@ -1,0 +1,43 @@
+name: alfa-hack
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: alfa
+      POSTGRES_PASSWORD: alfa
+      POSTGRES_DB: alfa
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U alfa -d alfa"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      ENV: ${ENV:-dev}
+      DATABASE_URL: postgresql+psycopg://alfa:alfa@db:5432/alfa
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-change-me}
+      ACCESS_TOKEN_TTL_MINUTES: ${ACCESS_TOKEN_TTL_MINUTES:-720}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173}
+      ALLOW_CLIENT_SWITCH: ${ALLOW_CLIENT_SWITCH:-true}
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://changellenge.up.railway.app/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_DAILY_BUDGET_RUB: ${LLM_DAILY_BUDGET_RUB:-500}
+      DATA_DIR: /app/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend/data:/app/data
+
+volumes:
+  pgdata:

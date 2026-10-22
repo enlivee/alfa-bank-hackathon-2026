@@ -1,0 +1,26 @@
+# Сторонние компоненты
+
+## Runtime
+- FastAPI, Starlette, Uvicorn — ASGI API
+- SQLAlchemy 2 — ORM
+- PostgreSQL 16 — хранение профилей, графа, пользователей, трассировки
+- Pydantic / pydantic-settings — схемы и конфигурация
+- PyJWT — JWT-авторизация
+- psycopg 3 — драйвер Postgres
+- Python 3.12
+
+## Модели LLM (только из списка кейса, через командный ключ)
+- google/gemma-4-26b-a4b-it
+- z-ai/glm-5.3-flash
+- qwen/qwen3.6-35b-a3b
+- deepseek/deepseek-v4.1-flash
+- qwen/qwen3-vl-30b-a3b-instruct
+- moonshotai/kimi-k2.6
+
+Доступ: OpenAI-compatible API `https://changellenge.up.railway.app/v1`.
+Ключ команды не входит в репозиторий.
+
+## Данные
+- Обезличенный синтетический набор кейса Альфа-Банка (CSV юридических лиц, связей физлиц, платежей).
+- Аналитические материалы Центра макроэкономических исследований Альфа-Банка (парсинг — зона бекендера 2).
+- В `backend/data/synthetic` лежат небольшие тестовые CSV для сквозного запуска без полного дампа.
