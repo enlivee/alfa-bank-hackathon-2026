@@ -227,7 +227,7 @@ def ingest_data_dir(db: Session, data_dir: Path) -> dict[str, int]:
 
 def _find_material_csv(data_dir: Path, candidates: tuple[str, ...]) -> Path | None:
     for name in candidates:
-        for path in (data_dir / name, data_dir / "raw" / name):
+        for path in (data_dir / name, data_dir / "raw" / name, data_dir / "synthetic" / name):
             if path.exists():
                 return path
     return None

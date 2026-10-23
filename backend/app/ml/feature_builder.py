@@ -40,9 +40,14 @@ def build_company_feature_vector(company_or_db: Any, company_id: str | None = No
     else:
         if company_id is None:
             raise ValueError("company_id is required when using a DB-like object")
-        if hasattr(company_or_db, "get"):
+        if hasattr(company_or_db, "execute") and hasattr(company_or_db, "get"):
             db = company_or_db
-            company = company_or_db.get(company_id)
+            company = company_or_db.get(Company, company_id)
+        elif hasattr(company_or_db, "get"):
+            try:
+                company = company_or_db.get(Company, company_id)
+            except TypeError:
+                company = company_or_db.get(company_id)
         else:
             company = company_or_db
 
