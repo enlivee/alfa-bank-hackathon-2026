@@ -1,11 +1,12 @@
 """Загрузка CSV кейса в Postgres. Потоково, батчами, без pandas."""
 import csv
+import hashlib
 from pathlib import Path
 
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from ..models import Company, Payment, Person
+from ..models import BankMaterial, Company, NewsArticle, Payment, Person
 from .flags import as_float, as_int
 
 COMPANY_FILE_CANDIDATES = ("df_Uid_data_hack.csv", "companies.csv")
@@ -204,7 +205,13 @@ def ingest_payments(db: Session, path: Path, *, replace: bool = True) -> int:
 
 
 def ingest_data_dir(db: Session, data_dir: Path) -> dict[str, int]:
-    result = {"companies": 0, "persons": 0, "payments": 0}
+    result = {
+        "companies": 0,
+        "persons": 0,
+        "payments": 0,
+        "news_articles": 0,
+        "bank_materials": 0,
+    }
     # Keep the full anonymized case data and the small demo fixtures together:
     # test accounts and the README walkthrough depend on the fixture IDs.
     for path in _find_all(data_dir, COMPANY_FILE_CANDIDATES):
@@ -213,4 +220,108 @@ def ingest_data_dir(db: Session, data_dir: Path) -> dict[str, int]:
         result["persons"] += ingest_persons(db, path)
     for index, path in enumerate(_find_all(data_dir, PAYMENT_FILE_CANDIDATES)):
         result["payments"] += ingest_payments(db, path, replace=index == 0)
+    result["news_articles"] = ingest_news_csv(db, data_dir)
+    result["bank_materials"] = ingest_bank_materials_csv(db, data_dir)
     return result
+
+
+def _find_material_csv(data_dir: Path, candidates: tuple[str, ...]) -> Path | None:
+    for name in candidates:
+        for path in (data_dir / name, data_dir / "raw" / name):
+            if path.exists():
+                return path
+    return None
+
+
+def _stable_material_id(prefix: str, title: str, body: str) -> str:
+    digest = hashlib.sha256(f"{title}\n{body}".encode("utf-8")).hexdigest()[:32]
+    return f"{prefix}-{digest}"
+
+
+def _split_tags(value: str | None) -> list[str]:
+    if not value:
+        return []
+    return [part.strip() for part in value.replace(";", ",").split(",") if part.strip()]
+
+
+def ingest_news_csv(db: Session, data_dir: Path) -> int:
+    """Import optional news_articles.csv/news.csv files from data_dir or data_dir/raw."""
+    path = _find_material_csv(data_dir, ("news_articles.csv", "news.csv"))
+    if path is None:
+        return 0
+
+    rows: list[dict] = []
+    with _open_csv(path) as fh:
+        for raw in _dict_reader(fh):
+            row = _row(raw)
+            title = _get(row, "TITLE", "HEADLINE")
+            body = _get(row, "TEXT", "BODY", "CONTENT")
+            if not title or not body:
+                continue
+            news_id = _get(row, "NEWS_ID", "ID") or _stable_material_id("news", title, body)
+            rows.append({
+                "id": news_id,
+                "title": title,
+                "text": body,
+                "url": _get(row, "URL", "LINK"),
+                "published_at": _get(row, "PUBLISHED_AT", "DATE"),
+                "source_name": _get(row, "SOURCE_NAME", "SOURCE"),
+                "industries": _split_tags(_get(row, "INDUSTRIES", "INDUSTRY")),
+                "topics": _split_tags(_get(row, "TOPICS", "TOPIC")),
+                "event_type": _get(row, "EVENT_TYPE"),
+            })
+
+    if not rows:
+        return 0
+    stmt = insert(NewsArticle).values(rows)
+    db.execute(
+        stmt.on_conflict_do_update(
+            index_elements=["id"],
+            set_={key: getattr(stmt.excluded, key) for key in (
+                "title", "text", "url", "published_at", "source_name",
+                "industries", "topics", "event_type",
+            )},
+        )
+    )
+    db.commit()
+    return len(rows)
+
+
+def ingest_bank_materials_csv(db: Session, data_dir: Path) -> int:
+    """Import optional bank_materials.csv/bank_analytics.csv files."""
+    path = _find_material_csv(data_dir, ("bank_materials.csv", "bank_analytics.csv"))
+    if path is None:
+        return 0
+
+    rows: list[dict] = []
+    with _open_csv(path) as fh:
+        for raw in _dict_reader(fh):
+            row = _row(raw)
+            title = _get(row, "TITLE", "HEADLINE")
+            body = _get(row, "BODY", "TEXT", "CONTENT")
+            if not title or not body:
+                continue
+            rows.append({
+                "id": _get(row, "MATERIAL_ID", "ID") or _stable_material_id("bank", title, body),
+                "title": title,
+                "body": body,
+                "origin_file": _get(row, "ORIGIN_FILE", "SOURCE_FILE") or path.name,
+                "published_at": _get(row, "PUBLISHED_AT", "DATE"),
+            })
+
+    if not rows:
+        return 0
+    stmt = insert(BankMaterial).values(rows)
+    db.execute(
+        stmt.on_conflict_do_update(
+            index_elements=["id"],
+            set_={
+                "title": stmt.excluded.title,
+                "body": stmt.excluded.body,
+                "origin_file": stmt.excluded.origin_file,
+                "published_at": stmt.excluded.published_at,
+            },
+        )
+    )
+    db.commit()
+    return len(rows)

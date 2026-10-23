@@ -24,5 +24,7 @@ def ingest(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
         companies=counts["companies"],
         persons=counts["persons"],
         payments=counts["payments"],
+        news_articles=counts["news_articles"],
+        bank_materials=counts["bank_materials"],
         users_seeded=users,
     )

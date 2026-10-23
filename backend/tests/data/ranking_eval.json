@@ -1,0 +1,124 @@
+{
+  "description": "Synthetic starter evaluation set. Replace relevance labels with expert judgments before treating scores as quality evidence.",
+  "label_guide": {
+    "0": "Not relevant to this company",
+    "1": "Weak or indirect relevance",
+    "2": "Relevant; likely useful context",
+    "3": "Highly relevant; direct business exposure"
+  },
+  "cases": [
+    {
+      "company_id": "U_STEEL_EVAL",
+      "split": "dev",
+      "company_features": {
+        "industry_okved_name": "Металлургия",
+        "region": "Липецкая область",
+        "has_loans": true,
+        "is_exporter_importer": true,
+        "foreign_trade_countries": ["Китай"],
+        "top_counterparties": ["CONTRACTOR_STEEL_1"]
+      },
+      "materials": [
+        {
+          "source_id": "steel-rate",
+          "title": "Высокая ключевая ставка сохраняет стоимость кредитов для металлургии",
+          "text": "Металлургические предприятия продолжают финансировать оборотный капитал кредитами.",
+          "relevance": 3
+        },
+        {
+          "source_id": "steel-trade",
+          "title": "Новые ограничения меняют экспорт металлопродукции в Китай",
+          "text": "Экспортёры стали пересматривают логистику и поставки.",
+          "relevance": 3
+        },
+        {
+          "source_id": "steel-region",
+          "title": "В Липецкой области изменились тарифы на промышленную электроэнергию",
+          "text": "Тарифы могут повлиять на себестоимость крупных производств.",
+          "relevance": 2
+        },
+        {
+          "source_id": "steel-retail",
+          "title": "Продажи бытовой электроники выросли",
+          "text": "Розничный рынок показал сезонный рост.",
+          "relevance": 0
+        }
+      ]
+    },
+    {
+      "company_id": "U_AGRO_EVAL",
+      "split": "dev",
+      "company_features": {
+        "industry_okved_name": "Сельское хозяйство",
+        "region": "Краснодарский край",
+        "has_loans": true,
+        "has_leasing": true,
+        "is_exporter_importer": true,
+        "foreign_trade_countries": ["Турция"]
+      },
+      "materials": [
+        {
+          "source_id": "agro-harvest",
+          "title": "Прогноз урожая зерновых в Краснодарском крае пересмотрен",
+          "text": "Изменение урожайности может повлиять на предложение и выручку агропроизводителей.",
+          "relevance": 3
+        },
+        {
+          "source_id": "agro-rate",
+          "title": "Стоимость кредитов и лизинга для сельхозпроизводителей остаётся высокой",
+          "text": "Доступность финансирования влияет на сезонные закупки и обновление техники.",
+          "relevance": 3
+        },
+        {
+          "source_id": "agro-export",
+          "title": "Изменились условия экспорта зерна в Турцию",
+          "text": "Экспортёры оценивают новые правила и логистику.",
+          "relevance": 2
+        },
+        {
+          "source_id": "agro-metals",
+          "title": "Металлургические компании увеличили выпуск стали",
+          "text": "Отраслевой обзор производителей металла.",
+          "relevance": 0
+        }
+      ]
+    },
+    {
+      "company_id": "U_STEEL_HOLDOUT",
+      "split": "holdout",
+      "company_features": {
+        "industry_okved_name": "Металлургия",
+        "region": "Липецкая область",
+        "has_loans": true,
+        "is_exporter_importer": false,
+        "top_counterparties": ["CONTRACTOR_STEEL_2"]
+      },
+      "materials": [
+        {
+          "source_id": "holdout-steel-energy",
+          "title": "Рост цен на энергию увеличивает затраты металлургических предприятий",
+          "text": "Металлургические заводы оценивают влияние затрат на производство.",
+          "relevance": 3
+        },
+        {
+          "source_id": "holdout-steel-credit",
+          "title": "Изменение процентных ставок влияет на кредитование промышленности",
+          "text": "Крупные заёмщики пересматривают стоимость оборотного финансирования.",
+          "relevance": 2
+        },
+        {
+          "source_id": "holdout-steel-counterparty",
+          "title": "Проблемы поставщика CONTRACTOR_STEEL_2 могут задержать поставки",
+          "text": "Промышленным клиентам следует учитывать риск сроков поставки.",
+          "relevance": 3
+        },
+        {
+          "source_id": "holdout-steel-health",
+          "title": "Новые правила для частных медицинских клиник",
+          "text": "Изменения затрагивают медицинские организации.",
+          "relevance": 0
+        }
+      ]
+    }
+  ]
+}

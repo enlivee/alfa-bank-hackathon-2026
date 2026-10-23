@@ -168,6 +168,8 @@ class IngestResult(BaseModel):
     companies: int
     persons: int
     payments: int
+    news_articles: int = 0
+    bank_materials: int = 0
     users_seeded: int = 0
 
 
