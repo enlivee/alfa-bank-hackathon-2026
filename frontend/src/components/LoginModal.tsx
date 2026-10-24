@@ -37,8 +37,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onSuccess }) => {
       <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-6 border border-slate-200">
         
         <div className="text-center space-y-1">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[#f83a2a] text-white font-extrabold text-xl shadow-xs mb-2">
-            А
+          <div className="inline-flex flex-col items-center justify-center w-12 h-12 rounded-xl bg-[#f83a2a] text-white shadow-xs mb-2">
+            <span className="font-black text-xl leading-none">А</span>
+            <span className="w-4 h-0.5 bg-white rounded-full mt-1"></span>
           </div>
           <h2 className="text-xl font-bold text-slate-900">Вход в Альфа-Бизнес</h2>
           <p className="text-xs text-slate-500">Авторизация в реальном backend API сервиса</p>

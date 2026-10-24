@@ -52,12 +52,12 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Логотип */}
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => onSelectSection('insights')}>
-            <div className="w-8 h-8 rounded-lg bg-[#f83a2a] flex items-center justify-center font-bold text-white text-lg tracking-tighter shadow-xs">
-              А
+            <div className="w-8 h-8 rounded-lg bg-[#f83a2a] flex flex-col items-center justify-center text-white shadow-xs leading-none select-none">
+              <span className="font-black text-sm leading-none">А</span>
+              <span className="w-2.5 h-0.5 bg-white rounded-full mt-0.5"></span>
             </div>
             <div className="leading-none">
-              <span className="font-extrabold text-base tracking-wide text-slate-900">АЛЬФА</span>
-              <span className="text-xs text-[#f83a2a] font-bold ml-1.5 uppercase">Бизнес</span>
+              <span className="font-extrabold text-base tracking-tight text-slate-900">Альфа-Бизнес</span>
             </div>
           </div>
 
