@@ -25,6 +25,7 @@ docker compose --env-file backend/.env up --build
 
 Первая сборка может занять несколько минут. При успешном старте:
 
+- Frontend (веб-интерфейс Альфа-Бизнес): <http://localhost:3000>
 - API: <http://localhost:8000>
 - Swagger UI: <http://localhost:8000/docs>
 - OpenAPI JSON: <http://localhost:8000/openapi.json>

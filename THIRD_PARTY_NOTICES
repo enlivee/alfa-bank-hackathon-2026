@@ -9,6 +9,15 @@
 - psycopg 3 — драйвер Postgres
 - Python 3.12
 
+## Frontend
+- React 19 (MIT)
+- Vite 8 (MIT)
+- TypeScript 6 (Apache 2.0)
+- Tailwind CSS v4 (MIT)
+- Lucide React (ISC) — корпоративные иконки интерфейса
+- Axios (MIT) — HTTP-клиент
+- Nginx Alpine (2-Clause BSD) — web-сервер раздачи статики в Docker
+
 ## Модели LLM (только из списка кейса, через командный ключ)
 - google/gemma-4-26b-a4b-it
 - z-ai/glm-5.3-flash
