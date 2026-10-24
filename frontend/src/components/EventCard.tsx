@@ -45,20 +45,23 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onSelect }) => {
           {mainNews?.text}
         </p>
 
-        {/* Сработавшие признаки компании */}
-        <div className="space-y-1.5 pt-1">
+        {/* Сработавшие признаки компании с красивыми отступами */}
+        <div className="space-y-2 pt-1">
           <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-            <Layers className="w-3 h-3" />
+            <Layers className="w-3.5 h-3.5" />
             Сработавшие признаки профиля:
           </div>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-2 items-center">
             {event.matched_features.slice(0, 3).map((feat, i) => (
-              <span key={i} className="text-[11px] bg-slate-50 border border-slate-200 text-slate-700 px-2 py-0.5 rounded-md truncate max-w-[280px]">
+              <span
+                key={i}
+                className="inline-flex items-center text-[11px] bg-slate-50 border border-slate-200 text-slate-700 px-2.5 py-1 rounded-md font-medium"
+              >
                 {feat}
               </span>
             ))}
             {event.matched_features.length > 3 && (
-              <span className="text-[11px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded-md">
+              <span className="inline-flex items-center text-[11px] bg-slate-100 text-slate-600 px-2 py-1 rounded-md font-semibold border border-slate-200">
                 +{event.matched_features.length - 3}
               </span>
             )}

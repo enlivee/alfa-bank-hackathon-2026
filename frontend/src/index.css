@@ -1,17 +1,29 @@
 @import "tailwindcss";
 
-@layer base {
-  :root {
-    --alfa-primary-red: #f83a2a;
-    --alfa-bg-ice: #d6e6ff;
-  }
+:root {
+  --alfa-primary-red: #f83a2a;
+  --alfa-bg-ice: #d6e6ff;
+}
 
-  body {
-    background-color: #d6e6ff;
-    color: #0f172a;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    margin: 0;
-    padding: 0;
-    min-height: 100vh;
-  }
+body {
+  background-color: #d6e6ff !important;
+  color: #0f172a;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}
+
+/* Принудительные стили на случай кэша Tailwind */
+.feature-chip {
+  display: inline-block;
+  font-size: 11px;
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  padding: 2px 8px;
+  border-radius: 6px;
+  margin-right: 6px;
+  margin-bottom: 4px;
+  white-space: nowrap;
 }
