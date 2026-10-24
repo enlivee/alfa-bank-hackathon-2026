@@ -1,0 +1,191 @@
+{
+	"info": {
+		"_postman_id": "alfa-bank-hackathon-2026-collection",
+		"name": "Alfa Bank Hackathon 2026 - API & Scenarios",
+		"description": "Коллекция тестов для проверки Backend сервиса персонализированной новостной аналитики Альфа-Банка.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Healthcheck",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/health",
+					"host": ["{{baseUrl}}"],
+					"path": ["health"]
+				}
+			}
+		},
+		{
+			"name": "2. Auth - Login (Owner)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"var jsonData = pm.response.json();",
+							"if (jsonData.access_token) {",
+							"    pm.environment.set('token', jsonData.access_token);",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"login\": \"owner\",\n    \"password\": \"owner123\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/auth/login",
+					"host": ["{{baseUrl}}"],
+					"path": ["auth", "login"]
+				}
+			}
+		},
+		{
+			"name": "3. Auth - Me",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{token}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/auth/me",
+					"host": ["{{baseUrl}}"],
+					"path": ["auth", "me"]
+				}
+			}
+		},
+		{
+			"name": "4. Get Company Profile (Steel)",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{token}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/companies/U_STEEL_01/profile",
+					"host": ["{{baseUrl}}"],
+					"path": ["companies", "U_STEEL_01", "profile"]
+				}
+			}
+		},
+		{
+			"name": "5. Get Company Graph",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{token}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/companies/U_STEEL_01/graph",
+					"host": ["{{baseUrl}}"],
+					"path": ["companies", "U_STEEL_01", "graph"]
+				}
+			}
+		},
+		{
+			"name": "6. Get Company Feed",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{token}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/companies/U_STEEL_01/feed",
+					"host": ["{{baseUrl}}"],
+					"path": ["companies", "U_STEEL_01", "feed"]
+				}
+			}
+		},
+		{
+			"name": "7. Switch Company (Agro)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"var jsonData = pm.response.json();",
+							"if (jsonData.access_token) {",
+							"    pm.environment.set('token', jsonData.access_token);",
+							"}"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{token}}"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"company_id\": \"U_AGRO_01\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/auth/select-company",
+					"host": ["{{baseUrl}}"],
+					"path": ["auth", "select-company"]
+				}
+			}
+		},
+		{
+			"name": "8. Get Agro Feed",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{token}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/companies/U_AGRO_01/feed",
+					"host": ["{{baseUrl}}"],
+					"path": ["companies", "U_AGRO_01", "feed"]
+				}
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8000"
+		},
+		{
+			"key": "token",
+			"value": ""
+		}
+	]
+}

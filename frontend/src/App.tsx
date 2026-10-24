@@ -5,11 +5,12 @@ import { EventCard } from './components/EventCard';
 import { EventDetailsModal } from './components/EventDetailsModal';
 import type { CompanyProfile, CompanyGraph, RankedEvent, Interpretation, Trace } from './types/schemas';
 import { api } from './services/api';
-import { Sparkles, Filter, Layers, ShieldCheck, HelpCircle } from 'lucide-react';
+import { Sparkles, Filter, Layers, ShieldCheck, ArrowRight, Wallet, CreditCard, Globe2 } from 'lucide-react';
 
 export function App() {
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>('U_STEEL_01');
   const [userRole, setUserRole] = useState<string>('Финансовый директор');
+  const [activeSection, setActiveSection] = useState<string>('insights');
 
   const [profile, setProfile] = useState<CompanyProfile | null>(null);
   const [graph, setGraph] = useState<CompanyGraph | null>(null);
@@ -67,138 +68,260 @@ export function App() {
   });
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#d6e6ff] text-slate-900 flex flex-col font-sans">
       <Navbar
         selectedCompanyId={selectedCompanyId}
         onSelectCompany={setSelectedCompanyId}
         userRole={userRole}
         onSelectRole={setUserRole}
+        activeSection={activeSection}
+        onSelectSection={setActiveSection}
       />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grow w-full space-y-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grow w-full space-y-6">
         
-        {/* Баннер точки входа (Требование ТЗ: заметная постоянная точка входа) */}
-        <div className="relative overflow-hidden rounded-3xl bg-linear-to-r from-[#0b1f33] via-[#142d4a] to-[#ef3124] text-white p-6 sm:p-8 shadow-xl">
-          <div className="relative z-10 max-w-2xl space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold tracking-wide border border-white/20">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>AI-Сервис персонализированных бизнес-инсайтов</span>
+        {/* Баннер постоянной точки входа */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-xs">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-red-50 text-[#f83a2a] text-xs font-bold border border-red-200">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Сервис стратегической аналитики Альфа-Бизнес</span>
+              </div>
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+                Оценка влияния рыночных событий на бизнес
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Персонализированная интерпретация макроэкономических факторов, ставок и регуляторных изменений с привязкой к кредитному портфелю, ВЭД и контрагентам вашей компании.
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-500 font-medium">
+                <span className="flex items-center gap-1">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  Строгое разделение: Факт / Аналитика банка / Вывод модели
+                </span>
+                <span className="flex items-center gap-1">
+                  <Layers className="w-4 h-4 text-blue-600" />
+                  Прямые ссылки на первоисточники
+                </span>
+              </div>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Влияние внешних событий на ваш бизнес
-            </h1>
-            <p className="text-sm text-slate-200 leading-relaxed">
-              Мы сопоставляем поток рыночных новостей и аналитику Центра макроэкономических исследований Альфа-Банка 
-              с кредитным портфелем, контрагентами и географией поставок вашей компании.
-            </p>
-            <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-300">
-              <span className="flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                Строгое разделение: Факт / Банк / AI
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Layers className="w-4 h-4 text-blue-400" />
-                Связь с первичными материалами
-              </span>
+
+            <div className="shrink-0 flex md:flex-col gap-2">
+              <button
+                onClick={() => setActiveSection('insights')}
+                className="px-4 py-2.5 bg-[#f83a2a] hover:bg-[#d92213] text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span>Лента инсайтов</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </div>
-          </div>
-          {/* Декоративный логотип на фоне */}
-          <div className="absolute -right-8 -bottom-16 text-white/5 font-black text-[220px] select-none pointer-events-none">
-            А
           </div>
         </div>
 
-        {/* Сетка: левая колонка - контекст компании, правая колонка - лента */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
-          {/* Контекст клиента (4 колонки) */}
-          <aside className="lg:col-span-4 space-y-6">
-            <div>
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center justify-between">
-                <span>Профиль бизнеса</span>
-                <span className="text-[11px] font-normal text-slate-400">Специфика клиента</span>
-              </h2>
-              {profile ? (
-                <CompanyContextCard profile={profile} graph={graph || undefined} />
-              ) : (
-                <div className="bg-white p-6 rounded-2xl border border-slate-200 text-center text-sm text-slate-400 animate-pulse">
-                  Загрузка профиля компании...
-                </div>
-              )}
-            </div>
-
-            {/* Подсказка для жюри и пользователя */}
-            <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80 text-xs text-amber-900 space-y-2">
-              <div className="font-bold flex items-center gap-1.5 text-amber-800">
-                <HelpCircle className="w-4 h-4 shrink-0" />
-                Сценарий демонстрации жюри
+        {/* Раздел: Счета и платежи */}
+        {activeSection === 'accounts' && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 space-y-6 shadow-xs animate-in fade-in duration-200">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                <Wallet className="w-5 h-5" />
               </div>
-              <p className="leading-relaxed">
-                Переключите компанию в шапке (Металлургия, АгроХолдинг или Нефтехим), чтобы увидеть, как лента мгновенно переранжируется под отрасль, долг и ВЭД компании!
-              </p>
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Счета и расчетно-кассовое обслуживание</h2>
+                <p className="text-xs text-slate-500">Операционные счета компании {selectedCompanyId}</p>
+              </div>
             </div>
-          </aside>
 
-          {/* Персонализированная лента инсайтов (8 колонок) */}
-          <section className="lg:col-span-8 space-y-5">
-            {/* Панель фильтров ленты */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs">
-              <div className="flex items-center gap-2">
-                <Filter className="w-4 h-4 text-slate-400" />
-                <span className="text-xs font-bold text-slate-700">Фильтр тем:</span>
-                <div className="flex gap-1.5 flex-wrap">
-                  {['all', 'ставка', 'регуляторика', 'санкции'].map((cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => setSelectedEventType(cat)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
-                        selectedEventType === cat
-                          ? 'bg-red-600 text-white shadow-2xs'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
-                    >
-                      {cat === 'all' ? 'Все события' : cat}
-                    </button>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div className="text-xs text-slate-500">Основной расчетный счет (RUB)</div>
+                <div className="text-lg font-bold text-slate-900">142 850 000,00 ₽</div>
+                <div className="text-[11px] text-emerald-600 font-medium">Доступно к платежам</div>
+              </div>
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div className="text-xs text-slate-500">Депозит овернайт Альфа-Банк</div>
+                <div className="text-lg font-bold text-slate-900">500 000 000,00 ₽</div>
+                <div className="text-[11px] text-slate-500">Текущая ставка 13.6%</div>
+              </div>
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div className="text-xs text-slate-500">Валютный счет (CNY)</div>
+                <div className="text-lg font-bold text-slate-900">18 420 500,00 ¥</div>
+                <div className="text-[11px] text-blue-600 font-medium">ВЭД расчеты</div>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+              <span className="text-xs text-slate-500">Требуется аналитический прогноз движения ликвидности?</span>
+              <button
+                onClick={() => setActiveSection('insights')}
+                className="text-xs text-[#f83a2a] font-bold hover:underline cursor-pointer flex items-center gap-1"
+              >
+                <span>Перейти к рыночным событиям</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Раздел: Кредиты и факторинг */}
+        {activeSection === 'credits' && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 space-y-6 shadow-xs animate-in fade-in duration-200">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-red-50 text-[#f83a2a] flex items-center justify-center">
+                <CreditCard className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Кредитные линии и факторинговые программы</h2>
+                <p className="text-xs text-slate-500">Финансирование оборотного капитала и инвестпрограмм</p>
+              </div>
+            </div>
+
+            <div className="space-y-3 pt-2">
+              <div className="p-4 rounded-xl border border-slate-200 flex items-center justify-between">
+                <div>
+                  <div className="font-bold text-sm text-slate-900">Возобновляемая кредитная линия № 441/КЛ</div>
+                  <div className="text-xs text-slate-500">Лимит: 4 200 000 000 ₽ • Ставка: КС ЦБ + 2.4% (плавающая)</div>
+                </div>
+                <span className="px-2.5 py-1 bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold rounded-md">
+                  В зоне риска при росте КС
+                </span>
+              </div>
+              <div className="p-4 rounded-xl border border-slate-200 flex items-center justify-between">
+                <div>
+                  <div className="font-bold text-sm text-slate-900">Факторинг поставок с регрессом</div>
+                  <div className="text-xs text-slate-500">Лимит дебиторов: 1 500 000 000 ₽ • Контрагент: U_BUILD_GIANT</div>
+                </div>
+                <span className="px-2.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold rounded-md">
+                  Активен
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Раздел: ВЭД */}
+        {activeSection === 'ved' && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 space-y-6 shadow-xs animate-in fade-in duration-200">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <Globe2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Внешнеэкономическая деятельность (ВЭД)</h2>
+                <p className="text-xs text-slate-500">Таможенное оформление ФТС, валютные контракты и логистические коридоры</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div className="text-xs font-bold text-slate-700">География внешнеторговых контрактов:</div>
+                <div className="flex flex-wrap gap-2">
+                  {profile?.features.foreign_trade_countries?.map((country, idx) => (
+                    <span key={idx} className="bg-white border border-slate-300 px-2.5 py-1 rounded-md text-xs font-semibold text-slate-800">
+                      {country}
+                    </span>
+                  )) || <span className="text-xs text-slate-500">Нет активных данных</span>}
+                </div>
+              </div>
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div className="text-xs font-bold text-slate-700">Валютный контроль Альфа-Банка:</div>
+                <p className="text-xs text-slate-600">
+                  Все паспорта сделок зарегистрированы. Действует ускоренная конвертация юаней и дирхамов по межбанковскому курсу.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Главный экран: AI Аналитика рынка */}
+        {activeSection === 'insights' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            {/* Контекст клиента */}
+            <aside className="lg:col-span-4 space-y-5">
+              <div>
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2.5 flex items-center justify-between">
+                  <span>Профиль клиента в банке</span>
+                  <span className="text-[11px] font-normal text-slate-500">Контекст для ранжирования</span>
+                </h2>
+                {profile ? (
+                  <CompanyContextCard profile={profile} graph={graph || undefined} />
+                ) : (
+                  <div className="bg-white p-6 rounded-2xl border border-slate-200 text-center text-xs text-slate-400 animate-pulse">
+                    Загрузка профиля компании...
+                  </div>
+                )}
+              </div>
+
+              {/* Демо-инструкция */}
+              <div className="p-4 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 space-y-2 shadow-2xs">
+                <div className="font-bold text-slate-900">Инструкция для проверки жюри:</div>
+                <p className="leading-relaxed text-slate-600">
+                  Переключайте юрлицо в шапке (СеверСтальИнвест, АгроХолдинг, ТрансНефтеХим), чтобы проверить персонализацию ленты и адаптацию выводов под разный бизнес-контекст.
+                </p>
+              </div>
+            </aside>
+
+            {/* Персонализированная лента */}
+            <section className="lg:col-span-8 space-y-4">
+              {/* Панель фильтров */}
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
+                <div className="flex items-center gap-2">
+                  <Filter className="w-4 h-4 text-slate-500" />
+                  <span className="text-xs font-bold text-slate-700">Фильтр:</span>
+                  <div className="flex gap-1.5 flex-wrap">
+                    {['all', 'ставка', 'регуляторика', 'санкции'].map((cat) => (
+                      <button
+                        key={cat}
+                        onClick={() => setSelectedEventType(cat)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
+                          selectedEventType === cat
+                            ? 'bg-[#f83a2a] text-white shadow-2xs'
+                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        }`}
+                      >
+                        {cat === 'all' ? 'Все события' : cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
+                  <span>Ранжирование: ML-слой</span>
+                  <span className="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+                </div>
+              </div>
+
+              {/* Список событий */}
+              {loading ? (
+                <div className="space-y-4">
+                  {[1, 2].map((i) => (
+                    <div key={i} className="h-44 bg-white rounded-2xl border border-slate-200 animate-pulse p-6"></div>
                   ))}
                 </div>
-              </div>
+              ) : filteredFeed.length > 0 ? (
+                <div className="space-y-4">
+                  {filteredFeed.map((event) => (
+                    <EventCard
+                      key={event.event_id}
+                      event={event}
+                      onSelect={handleOpenEvent}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
+                  <p className="text-sm font-semibold text-slate-700">
+                    По выбранной категории события отсутствуют
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Переключите категорию или выберите другую компанию в верхнем меню.
+                  </p>
+                </div>
+              )}
+            </section>
 
-              <div className="text-xs text-slate-400 font-medium flex items-center gap-1">
-                <span>Ранжирование с весами факторов</span>
-                <span className="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
-              </div>
-            </div>
-
-            {/* Список карточек событий */}
-            {loading ? (
-              <div className="space-y-4">
-                {[1, 2].map((i) => (
-                  <div key={i} className="h-44 bg-white rounded-2xl border border-slate-200 animate-pulse p-6"></div>
-                ))}
-              </div>
-            ) : filteredFeed.length > 0 ? (
-              <div className="space-y-4">
-                {filteredFeed.map((event) => (
-                  <EventCard
-                    key={event.event_id}
-                    event={event}
-                    onSelect={handleOpenEvent}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
-                <p className="text-sm font-semibold text-slate-600">
-                  По выбранному фильтру событий не найдено
-                </p>
-                <p className="text-xs text-slate-400">
-                  Попробуйте переключить категорию событий или выбрать другую компанию.
-                </p>
-              </div>
-            )}
-          </section>
-
-        </div>
+          </div>
+        )}
       </main>
 
       {/* Модальное окно 6 блоков интерпретации */}
