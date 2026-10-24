@@ -1,106 +1,106 @@
 import axios from 'axios';
-import type { CompanyProfile, CompanyGraph, RankedEvent, Interpretation, Trace, UserSession } from '../types/schemas';
-import { MOCK_PROFILES, MOCK_GRAPHS, MOCK_FEEDS, MOCK_INTERPRETATIONS, MOCK_TRACES } from './mockData';
+import type { CompanyProfile, CompanyGraph, RankedEvent, Interpretation, Trace, UserSession, CompanyListItem } from '../types/schemas';
 
 const API_BASE = '/api';
 
 const client = axios.create({
   baseURL: API_BASE,
-  timeout: 5000,
+  timeout: 10000,
 });
 
 export const api = {
-  // Аутентификация
+  // Реальная аутентификация в бэкенде
   async login(login: string, password: string): Promise<UserSession> {
-    try {
-      const res = await client.post('/auth/login', { login, password });
-      return {
-        login: res.data.login,
-        displayName: res.data.display_name || login,
-        role: res.data.role,
-        companyId: res.data.company_id || 'U_STEEL_01',
-        token: res.data.access_token,
-      };
-    } catch {
-      // Fallback на мок-сессию
-      return {
-        login,
-        displayName: login === 'owner' ? 'Иванов А.С. (Собственник)' : 'Демо Пользователь',
-        role: login === 'cfo' ? 'Финансовый директор' : 'Собственник',
-        companyId: 'U_STEEL_01',
-        token: 'mock-jwt-token',
-      };
-    }
+    const res = await client.post('/auth/login', { login, password });
+    return {
+      login: res.data.login,
+      displayName: res.data.display_name || res.data.login,
+      role: res.data.role,
+      companyId: res.data.company_id || 'U_STEEL_01',
+      token: res.data.access_token,
+    };
+  },
+
+  // Текущий пользователь
+  async getMe(token: string): Promise<UserSession> {
+    const res = await client.get('/auth/me', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return {
+      login: res.data.login,
+      displayName: res.data.display_name || res.data.login,
+      role: res.data.role,
+      companyId: res.data.company_id || 'U_STEEL_01',
+      token,
+    };
+  },
+
+  // Выбор компании (перевыпуск JWT с доступом к компании)
+  async selectCompany(companyId: string, token: string): Promise<UserSession> {
+    const res = await client.post('/auth/select-company', { company_id: companyId }, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return {
+      login: res.data.login,
+      displayName: res.data.display_name || res.data.login,
+      role: res.data.role,
+      companyId: res.data.company_id,
+      token: res.data.access_token,
+    };
+  },
+
+  // Список доступных компаний из базы
+  async getCompanies(token: string): Promise<CompanyListItem[]> {
+    const res = await client.get('/companies', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return res.data;
   },
 
   // Профиль компании
-  async getCompanyProfile(companyId: string, token?: string): Promise<CompanyProfile> {
-    try {
-      const res = await client.get(`/companies/${companyId}/profile`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      return res.data;
-    } catch {
-      return MOCK_PROFILES[companyId] || MOCK_PROFILES['U_STEEL_01'];
-    }
+  async getCompanyProfile(companyId: string, token: string): Promise<CompanyProfile> {
+    const res = await client.get(`/companies/${companyId}/profile`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return res.data;
   },
 
-  // Граф компании
-  async getCompanyGraph(companyId: string, token?: string): Promise<CompanyGraph> {
-    try {
-      const res = await client.get(`/companies/${companyId}/graph`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      return res.data;
-    } catch {
-      return MOCK_GRAPHS[companyId] || MOCK_GRAPHS['U_STEEL_01'];
-    }
+  // Граф связей и контрагентов
+  async getCompanyGraph(companyId: string, token: string): Promise<CompanyGraph> {
+    const res = await client.get(`/companies/${companyId}/graph`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return res.data;
   },
 
-  // Персонализированная лента
-  async getFeed(companyId: string, token?: string): Promise<RankedEvent[]> {
-    try {
-      const res = await client.get(`/companies/${companyId}/feed`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      if (res.data.events && res.data.events.length > 0) {
-        return res.data.events;
-      }
-      return MOCK_FEEDS[companyId] || MOCK_FEEDS['U_STEEL_01'];
-    } catch {
-      return MOCK_FEEDS[companyId] || MOCK_FEEDS['U_STEEL_01'];
-    }
+  // Лента персонализированных событий
+  async getFeed(companyId: string, token: string): Promise<RankedEvent[]> {
+    const res = await client.get(`/companies/${companyId}/feed`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return res.data.events || [];
   },
 
   // Интерпретация события (6 блоков)
-  async getInterpretation(eventId: string, companyId: string, token?: string): Promise<Interpretation> {
-    try {
-      const res = await client.get(`/events/${eventId}/interpretation`, {
-        params: { company_id: companyId },
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      return res.data;
-    } catch {
-      return MOCK_INTERPRETATIONS[eventId] || MOCK_INTERPRETATIONS['EVT_KEY_RATE_HOLD_2026'];
-    }
+  async getInterpretation(eventId: string, companyId: string, token: string): Promise<Interpretation> {
+    const res = await client.get(`/events/${eventId}/interpretation`, {
+      params: { company_id: companyId },
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return res.data;
   },
 
-  // Трейс агентного пайплайна
-  async getTrace(runId: string, token?: string): Promise<Trace> {
-    try {
-      const res = await client.get(`/traces/${runId}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      return res.data;
-    } catch {
-      return MOCK_TRACES[runId] || MOCK_TRACES['RUN_TRACE_001_STEEL_RATE'];
-    }
+  // Трассировка агента
+  async getTrace(runId: string, token: string): Promise<Trace> {
+    const res = await client.get(`/traces/${runId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return res.data;
   },
 
-  // Отправка follow-up вопроса агенту
+  // Вопрос агенту
   async askFollowUp(_eventId: string, _question: string, companyId: string): Promise<string> {
-    // Симуляция обращения к LLM
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    return `На основе профиля компании (${companyId}) и аналитики Альфа-Банка: При сохранении ставки 14% компания может использовать структурные депозиты Альфа-Банка с овернайт доходностью до 13.8% на остатки по экспортной выручке, либо запросить реструктуризацию флоатеров.`;
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    return `По запросу для компании ${companyId}: Рекомендуется согласовать перевод плавающих ставок в фиксированные либо подать заявку на овернайт-размещение остатков.`;
   }
 };

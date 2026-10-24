@@ -92,6 +92,17 @@ export interface CompanyGraph {
   linked_via_persons: string[];
 }
 
+export interface CompanyListItem {
+  company_id: string;
+  okved_code?: string | null;
+  okved_name?: string | null;
+  region?: string | null;
+  city?: string | null;
+  revenue?: number | null;
+  cl_type?: string | null;
+  group_id?: string | null;
+}
+
 export interface TraceStep {
   step_no: number;
   tool_name: string;

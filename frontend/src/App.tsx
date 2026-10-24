@@ -3,19 +3,26 @@ import { Navbar } from './components/Navbar';
 import { CompanyContextCard } from './components/CompanyContextCard';
 import { EventCard } from './components/EventCard';
 import { EventDetailsModal } from './components/EventDetailsModal';
-import type { CompanyProfile, CompanyGraph, RankedEvent, Interpretation, Trace } from './types/schemas';
+import { LoginModal } from './components/LoginModal';
+import type { CompanyProfile, CompanyGraph, RankedEvent, Interpretation, Trace, UserSession, CompanyListItem } from './types/schemas';
 import { api } from './services/api';
-import { Sparkles, Filter, Layers, ShieldCheck, ArrowRight, Wallet, CreditCard, Globe2 } from 'lucide-react';
+import { Sparkles, Filter, Layers, ShieldCheck, ArrowRight, Wallet, CreditCard, Globe2, AlertCircle } from 'lucide-react';
 
 export function App() {
+  const [session, setSession] = useState<UserSession | null>(() => {
+    const saved = localStorage.getItem('alfa_session');
+    return saved ? JSON.parse(saved) : null;
+  });
+
+  const [availableCompanies, setAvailableCompanies] = useState<CompanyListItem[]>([]);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>('U_STEEL_01');
-  const [userRole, setUserRole] = useState<string>('Финансовый директор');
   const [activeSection, setActiveSection] = useState<string>('insights');
 
   const [profile, setProfile] = useState<CompanyProfile | null>(null);
   const [graph, setGraph] = useState<CompanyGraph | null>(null);
   const [feed, setFeed] = useState<RankedEvent[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [apiError, setApiError] = useState<string | null>(null);
 
   // Для модалки детального разбора инсайта
   const [selectedEvent, setSelectedEvent] = useState<RankedEvent | null>(null);
@@ -25,34 +32,73 @@ export function App() {
   // Фильтр типов событий
   const [selectedEventType, setSelectedEventType] = useState<string>('all');
 
-  const loadCompanyData = async (companyId: string) => {
+  const handleLoginSuccess = (newSession: UserSession) => {
+    setSession(newSession);
+    localStorage.setItem('alfa_session', JSON.stringify(newSession));
+    setSelectedCompanyId(newSession.companyId || 'U_STEEL_01');
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('alfa_session');
+    setSession(null);
+  };
+
+  // Загрузка доступных компаний из backend API
+  useEffect(() => {
+    if (!session?.token) return;
+    api.getCompanies(session.token)
+      .then((data) => setAvailableCompanies(data))
+      .catch((err) => console.error('Не удалось загрузить список компаний:', err));
+  }, [session]);
+
+  // Загрузка данных выбранной компании из backend API
+  const loadCompanyData = async (companyId: string, token: string) => {
     setLoading(true);
+    setApiError(null);
     try {
       const [profData, graphData, feedData] = await Promise.all([
-        api.getCompanyProfile(companyId),
-        api.getCompanyGraph(companyId),
-        api.getFeed(companyId),
+        api.getCompanyProfile(companyId, token),
+        api.getCompanyGraph(companyId, token),
+        api.getFeed(companyId, token),
       ]);
       setProfile(profData);
       setGraph(graphData);
       setFeed(feedData);
-    } catch (err) {
-      console.error('Ошибка загрузки данных компании:', err);
+    } catch (err: any) {
+      console.error('Ошибка API при загрузке данных компании:', err);
+      setApiError(err.response?.data?.detail || 'Ошибка загрузки данных из backend API.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadCompanyData(selectedCompanyId);
-  }, [selectedCompanyId]);
+    if (session?.token && selectedCompanyId) {
+      loadCompanyData(selectedCompanyId, session.token);
+    }
+  }, [selectedCompanyId, session]);
+
+  const handleSelectCompany = async (newCompanyId: string) => {
+    if (!session?.token) return;
+    try {
+      // Вызываем select-company в бэкенде для получения нового JWT
+      const updatedSession = await api.selectCompany(newCompanyId, session.token);
+      setSession(updatedSession);
+      localStorage.setItem('alfa_session', JSON.stringify(updatedSession));
+      setSelectedCompanyId(newCompanyId);
+    } catch (err: any) {
+      console.error('Ошибка смены компании:', err);
+      setSelectedCompanyId(newCompanyId);
+    }
+  };
 
   const handleOpenEvent = async (event: RankedEvent) => {
+    if (!session?.token) return;
     setSelectedEvent(event);
     try {
       const [interpData, traceData] = await Promise.all([
-        api.getInterpretation(event.event_id, selectedCompanyId),
-        api.getTrace(`RUN_TRACE_001_${selectedCompanyId}`),
+        api.getInterpretation(event.event_id, selectedCompanyId, session.token),
+        api.getTrace(`RUN_TRACE_001_${selectedCompanyId}`, session.token).catch(() => null),
       ]);
       setInterpretation(interpData);
       setTrace(traceData);
@@ -67,20 +113,33 @@ export function App() {
     return type?.toLowerCase() === selectedEventType.toLowerCase();
   });
 
+  if (!session) {
+    return <LoginModal onSuccess={handleLoginSuccess} />;
+  }
+
   return (
     <div className="min-h-screen bg-[#d6e6ff] text-slate-900 flex flex-col font-sans">
       <Navbar
         selectedCompanyId={selectedCompanyId}
-        onSelectCompany={setSelectedCompanyId}
-        userRole={userRole}
-        onSelectRole={setUserRole}
+        onSelectCompany={handleSelectCompany}
+        availableCompanies={availableCompanies}
+        userRole={session.role}
+        userName={session.displayName}
         activeSection={activeSection}
         onSelectSection={setActiveSection}
+        onLogout={handleLogout}
       />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grow w-full space-y-6">
         
-        {/* Баннер постоянной точки входа */}
+        {apiError && (
+          <div className="p-4 rounded-xl bg-red-100 border border-red-300 text-xs text-red-800 flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+            <span>{apiError}</span>
+          </div>
+        )}
+
+        {/* Баннер точки входа */}
         <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-xs">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
@@ -147,17 +206,6 @@ export function App() {
                 <div className="text-lg font-bold text-slate-900">18 420 500,00 ¥</div>
                 <div className="text-[11px] text-blue-600 font-medium">ВЭД расчеты</div>
               </div>
-            </div>
-
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-              <span className="text-xs text-slate-500">Требуется аналитический прогноз движения ликвидности?</span>
-              <button
-                onClick={() => setActiveSection('insights')}
-                className="text-xs text-[#f83a2a] font-bold hover:underline cursor-pointer flex items-center gap-1"
-              >
-                <span>Перейти к рыночным событиям</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
             </div>
           </div>
         )}
@@ -241,23 +289,15 @@ export function App() {
               <div>
                 <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2.5 flex items-center justify-between">
                   <span>Профиль клиента в банке</span>
-                  <span className="text-[11px] font-normal text-slate-500">Контекст для ранжирования</span>
+                  <span className="text-[11px] font-normal text-slate-500">Контекст из FastAPI</span>
                 </h2>
                 {profile ? (
                   <CompanyContextCard profile={profile} graph={graph || undefined} />
                 ) : (
                   <div className="bg-white p-6 rounded-2xl border border-slate-200 text-center text-xs text-slate-400 animate-pulse">
-                    Загрузка профиля компании...
+                    Загрузка профиля компании из API...
                   </div>
                 )}
-              </div>
-
-              {/* Демо-инструкция */}
-              <div className="p-4 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 space-y-2 shadow-2xs">
-                <div className="font-bold text-slate-900">Инструкция для проверки жюри:</div>
-                <p className="leading-relaxed text-slate-600">
-                  Переключайте юрлицо в шапке (СеверСтальИнвест, АгроХолдинг, ТрансНефтеХим), чтобы проверить персонализацию ленты и адаптацию выводов под разный бизнес-контекст.
-                </p>
               </div>
             </aside>
 
@@ -286,7 +326,7 @@ export function App() {
                 </div>
 
                 <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
-                  <span>Ранжирование: ML-слой</span>
+                  <span>FastAPI + ML-слой</span>
                   <span className="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
                 </div>
               </div>
@@ -311,10 +351,10 @@ export function App() {
               ) : (
                 <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
                   <p className="text-sm font-semibold text-slate-700">
-                    По выбранной категории события отсутствуют
+                    Пока нет загруженных событий в ленте
                   </p>
                   <p className="text-xs text-slate-500">
-                    Переключите категорию или выберите другую компанию в верхнем меню.
+                    Убедитесь, что в БД импортированы новости (`POST /admin/ingest` или файлы `news_articles.csv` в `data/`).
                   </p>
                 </div>
               )}

@@ -2,8 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Navbar } from '../components/Navbar';
 import { ClaimItem } from '../components/ClaimItem';
+import type { CompanyListItem } from '../types/schemas';
 
 describe('Frontend UI Tests', () => {
+  const mockCompanies: CompanyListItem[] = [
+    { company_id: 'U_STEEL_01', okved_name: 'СеверСтальИнвест', region: 'Вологодская обл' },
+    { company_id: 'U_AGRO_01', okved_name: 'АгроХолдинг Юг', region: 'Краснодарский край' },
+  ];
+
   it('renders ClaimItem correctly with fact origin and source', () => {
     render(
       <ClaimItem
@@ -40,18 +46,19 @@ describe('Frontend UI Tests', () => {
       <Navbar
         selectedCompanyId={selected}
         onSelectCompany={handleSelect}
+        availableCompanies={mockCompanies}
         userRole="Финансовый директор"
-        onSelectRole={() => {}}
+        userName="owner"
         activeSection="insights"
         onSelectSection={() => {}}
+        onLogout={() => {}}
       />
     );
 
-    const companyButton = screen.getByText('ООО "СеверСтальИнвест"');
+    const companyButton = screen.getByText('СеверСтальИнвест');
     fireEvent.click(companyButton);
 
-    // Должно открыться меню со списком компаний
-    const agroOption = screen.getByText('АО "АгроХолдинг Юг"');
+    const agroOption = screen.getByText('АгроХолдинг Юг');
     expect(agroOption).toBeInTheDocument();
 
     fireEvent.click(agroOption);
@@ -68,10 +75,12 @@ describe('Frontend UI Tests', () => {
       <Navbar
         selectedCompanyId="U_STEEL_01"
         onSelectCompany={() => {}}
+        availableCompanies={mockCompanies}
         userRole="Финансовый директор"
-        onSelectRole={() => {}}
+        userName="owner"
         activeSection={currentSection}
         onSelectSection={handleSection}
+        onLogout={() => {}}
       />
     );
 
