@@ -6,7 +6,7 @@ import { EventDetailsModal } from './components/EventDetailsModal';
 import { LoginModal } from './components/LoginModal';
 import type { CompanyProfile, CompanyGraph, RankedEvent, Interpretation, Trace, UserSession, CompanyListItem } from './types/schemas';
 import { api } from './services/api';
-import { Sparkles, Filter, Layers, ShieldCheck, ArrowRight, Wallet, CreditCard, Globe2, AlertCircle } from 'lucide-react';
+import { Filter, Layers, ShieldCheck, ArrowRight, Wallet, CreditCard, Globe2, AlertCircle } from 'lucide-react';
 
 export function App() {
   const [session, setSession] = useState<UserSession | null>(() => {
@@ -143,8 +143,8 @@ export function App() {
         <div className="bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-7 shadow-xs">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-red-50 text-[#f83a2a] text-xs font-bold border border-red-200">
-                <Sparkles className="w-3.5 h-3.5" />
+              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md bg-red-50 text-[#f83a2a] text-xs font-bold border border-red-200">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#f83a2a]"></span>
                 <span>Сервис стратегической аналитики Альфа-Бизнес</span>
               </div>
               <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
