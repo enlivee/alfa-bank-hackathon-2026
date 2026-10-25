@@ -1,0 +1,114 @@
+{
+  "description": "Synthetic starter labels for classifier evaluation. These are not expert-validated and must be replaced or reviewed before reporting model quality.",
+  "label_guide": {
+    "event_type": "One closed macro-category or null. Allowed: ставка, регуляторика, санкции, сырьё, налоги, логистика, макроэкономика.",
+    "industries": "Multi-label canonical industry tags.",
+    "topics": "Multi-label specific topics."
+  },
+  "cases": [
+    {
+      "case_id": "dev-rate-steel",
+      "split": "dev",
+      "material": {
+        "title": "ЦБ сохранил ключевую ставку на уровне 14%",
+        "text": "Высокая стоимость кредитов и повышенное инфляционное давление сохраняются."
+      },
+      "labels": {
+        "event_type": "ставка",
+        "industries": ["Финансы"],
+        "topics": ["ключевая ставка", "кредиты", "инфляция"]
+      }
+    },
+    {
+      "case_id": "dev-industrial-support",
+      "split": "dev",
+      "material": {
+        "title": "Пересмотрены условия субсидирования промышленных заемщиков",
+        "text": "Обновлены параметры льготного кредитования для металлургических и машиностроительных холдингов."
+      },
+      "labels": {
+        "event_type": "регуляторика",
+        "industries": ["Металлургия", "Машиностроение"],
+        "topics": ["субсидии", "кредиты"]
+      }
+    },
+    {
+      "case_id": "dev-macro-inflation",
+      "split": "dev",
+      "material": {
+        "title": "Инфляция и динамика ВВП определяют макроэкономический прогноз",
+        "text": "Оценка экономического роста учитывает инфляционные ожидания."
+      },
+      "labels": {
+        "event_type": "макроэкономика",
+        "industries": [],
+        "topics": ["инфляция", "ВВП и экономический рост"]
+      }
+    },
+    {
+      "case_id": "dev-export-quota",
+      "split": "dev",
+      "material": {
+        "title": "Пересмотрены экспортные квоты на стальную арматуру",
+        "text": "Новые требования к документам и пошлинам меняют поставки металлопродукции."
+      },
+      "labels": {
+        "event_type": "регуляторика",
+        "industries": ["Металлургия"],
+        "topics": ["экспорт", "пошлины", "арматура", "поставки"]
+      }
+    },
+    {
+      "case_id": "holdout-sanctions-currency",
+      "split": "holdout",
+      "material": {
+        "title": "Новые санкционные ограничения затронули валютный контроль",
+        "text": "Экспортёры столкнулись с дополнительными ограничениями в международных расчётах."
+      },
+      "labels": {
+        "event_type": "санкции",
+        "industries": ["Финансы"],
+        "topics": ["санкции", "валютный контроль", "экспорт"]
+      }
+    },
+    {
+      "case_id": "holdout-grain-harvest",
+      "split": "holdout",
+      "material": {
+        "title": "Урожай пшеницы увеличил предложение зерна на рынке",
+        "text": "Агрохолдинги оценивают баланс урожая и цен на удобрения."
+      },
+      "labels": {
+        "event_type": "сырьё",
+        "industries": ["Сельское хозяйство"],
+        "topics": ["урожай", "пшеница", "зерно", "удобрения"]
+      }
+    },
+    {
+      "case_id": "holdout-port-freight",
+      "split": "holdout",
+      "material": {
+        "title": "Рост фрахта и задержки в портах изменили сроки поставок",
+        "text": "Изменения логистических цепочек повлияли на расписание грузов."
+      },
+      "labels": {
+        "event_type": "логистика",
+        "industries": [],
+        "topics": ["фрахт", "порты", "поставки", "логистика"]
+      }
+    },
+    {
+      "case_id": "holdout-tax-oil",
+      "split": "holdout",
+      "material": {
+        "title": "Изменение НДПИ и демпфера повлияет на нефтегазовые компании",
+        "text": "Налоговые льготы и параметры налогообложения скорректированы."
+      },
+      "labels": {
+        "event_type": "налоги",
+        "industries": ["Нефтегаз"],
+        "topics": ["НДПИ", "демпфер", "налоговые льготы"]
+      }
+    }
+  ]
+}
