@@ -8,6 +8,7 @@ from ..db import get_db
 from ..deps import require_admin
 from ..models import AuditLog, User
 from ..schemas import IngestResult
+from ..services.crawler import crawl_and_ingest
 from ..services.ingest import ingest_data_dir
 from ..services.seed import seed_users
 
@@ -28,3 +29,17 @@ def ingest(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
         bank_materials=counts["bank_materials"],
         users_seeded=users,
     )
+
+
+@router.post("/crawl-news")
+def crawl_news_endpoint(
+    include_fallback: bool = True,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    """Сбор и дедупликация свежих внешних новостей из RSS-фидов и источников."""
+    result = crawl_and_ingest(db, include_fallback=include_fallback)
+    db.add(AuditLog(user_id=admin.id, action="crawl_news", extra=result))
+    db.commit()
+    return result
+

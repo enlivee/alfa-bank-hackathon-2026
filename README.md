@@ -136,6 +136,10 @@ python -m unittest backend.tests.test_feed_integration -v
 | Лента событий | `GET /companies/{company_id}/feed` | Реализовано базовое персонализированное ранжирование импортированных материалов |
 | Интерпретация события | `GET /events/{event_id}/interpretation?company_id=...` | Реализованы фактические блоки и ссылки на источники; генерация выводов LLM пока не подключена |
 | Импорт CSV и демо-пользователей | `POST /admin/ingest` | Реализовано, только роль admin; поддерживает компании, платежи, физлиц, новости и аналитику банка |
+| Сбор внешних новостей | `POST /admin/crawl-news` | Реализовано: сбор RSS/веб-источников, дедупликация по SHA-256 хэшу и автоклассификация |
+| Поиск новостей (RAG) | `GET /search/news?q=&industry=&event_type=&topic=&limit=` | Реализовано: полнотекстовый и фасетный поиск с ранжированием релевантности |
+| Поиск аналитики банка (RAG) | `GET /search/bank-analytics?q=&limit=` | Реализовано: поиск по 9 отчетам Центра макроэкономических исследований Альфа-Банка |
+| Инструменты агента | `app.services.agent_tools` | Реализовано: OpenAI Function Calling интерфейс для search_news, search_bank_analytics, get_company_profile, get_counterparties с записью в tool_calls |
 | Запуски и шаги инструментов агента | `POST /internal/runs`, `POST /internal/runs/{run_id}/steps`, `PATCH /internal/runs/{run_id}`, `GET /traces/{run_id}` | Хранилище трассировки реализовано; первые три внутренних вызова требуют `X-Internal-Token` или JWT admin |
 
 ### Для участников и AI-помощников

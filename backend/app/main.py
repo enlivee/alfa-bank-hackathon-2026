@@ -8,7 +8,7 @@ from sqlalchemy import inspect, text
 from .config import settings
 from .db import Base, SessionLocal, engine
 from . import models as _models  # noqa: F401 — регистрация ORM-моделей
-from .routers import admin, auth, companies, feed, traces
+from .routers import admin, auth, companies, feed, search, traces
 from .services.ingest import ingest_data_dir
 from .services.seed import seed_users
 
@@ -62,6 +62,7 @@ app.include_router(companies.router)
 app.include_router(admin.router)
 app.include_router(traces.router)
 app.include_router(feed.router)
+app.include_router(search.router)
 
 
 @app.get("/health", tags=["health"])

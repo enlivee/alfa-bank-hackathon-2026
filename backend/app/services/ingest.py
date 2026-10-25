@@ -6,6 +6,7 @@ from pathlib import Path
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from ..ml.classification import classify_material
 from ..models import BankMaterial, Company, NewsArticle, Payment, Person
 from .flags import as_float, as_int
 
@@ -259,6 +260,14 @@ def ingest_news_csv(db: Session, data_dir: Path) -> int:
             if not title or not body:
                 continue
             news_id = _get(row, "NEWS_ID", "ID") or _stable_material_id("news", title, body)
+            chash = hashlib.sha256(f"{title.strip().lower()}\n{body.strip().lower()}".encode("utf-8")).hexdigest()
+            classified = classify_material({
+                "title": title,
+                "text": body,
+                "industries": _split_tags(_get(row, "INDUSTRIES", "INDUSTRY")),
+                "topics": _split_tags(_get(row, "TOPICS", "TOPIC")),
+                "event_type": _get(row, "EVENT_TYPE"),
+            })
             rows.append({
                 "id": news_id,
                 "title": title,
@@ -266,9 +275,10 @@ def ingest_news_csv(db: Session, data_dir: Path) -> int:
                 "url": _get(row, "URL", "LINK"),
                 "published_at": _get(row, "PUBLISHED_AT", "DATE"),
                 "source_name": _get(row, "SOURCE_NAME", "SOURCE"),
-                "industries": _split_tags(_get(row, "INDUSTRIES", "INDUSTRY")),
-                "topics": _split_tags(_get(row, "TOPICS", "TOPIC")),
-                "event_type": _get(row, "EVENT_TYPE"),
+                "industries": classified.get("industries", []),
+                "topics": classified.get("topics", []),
+                "event_type": classified.get("event_type"),
+                "content_hash": chash,
             })
 
     if not rows:
@@ -279,7 +289,7 @@ def ingest_news_csv(db: Session, data_dir: Path) -> int:
             index_elements=["id"],
             set_={key: getattr(stmt.excluded, key) for key in (
                 "title", "text", "url", "published_at", "source_name",
-                "industries", "topics", "event_type",
+                "industries", "topics", "event_type", "content_hash",
             )},
         )
     )
