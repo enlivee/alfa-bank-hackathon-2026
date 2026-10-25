@@ -28,6 +28,7 @@ export function App() {
   const [selectedEvent, setSelectedEvent] = useState<RankedEvent | null>(null);
   const [interpretation, setInterpretation] = useState<Interpretation | null>(null);
   const [trace, setTrace] = useState<Trace | null>(null);
+  const [loadingModal, setLoadingModal] = useState<boolean>(false);
 
   // Фильтр типов событий
   const [selectedEventType, setSelectedEventType] = useState<string>('all');
@@ -95,6 +96,9 @@ export function App() {
   const handleOpenEvent = async (event: RankedEvent) => {
     if (!session?.token) return;
     setSelectedEvent(event);
+    setInterpretation(null);
+    setTrace(null);
+    setLoadingModal(true);
     try {
       const [interpData, traceData] = await Promise.all([
         api.getInterpretation(event.event_id, selectedCompanyId, session.token),
@@ -104,6 +108,8 @@ export function App() {
       setTrace(traceData);
     } catch (err) {
       console.error('Ошибка загрузки интерпретации:', err);
+    } finally {
+      setLoadingModal(false);
     }
   };
 
@@ -365,15 +371,17 @@ export function App() {
       </main>
 
       {/* Модальное окно 6 блоков интерпретации */}
-      {selectedEvent && interpretation && (
+      {selectedEvent && (
         <EventDetailsModal
           event={selectedEvent}
           interpretation={interpretation}
+          loading={loadingModal}
           trace={trace || undefined}
           onClose={() => {
             setSelectedEvent(null);
             setInterpretation(null);
             setTrace(null);
+            setLoadingModal(false);
           }}
           companyId={selectedCompanyId}
         />
