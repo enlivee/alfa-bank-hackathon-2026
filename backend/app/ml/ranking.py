@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from .classification import classify_material
 
 @dataclass
 class RankedMaterial:
@@ -85,7 +86,8 @@ def score_material_against_company(
             for key in ("title", "text", "event_type")
         )
     )
-    industry_metadata = _normalise(" ".join(material.get("industries") or []))
+    classified_material = classify_material(material)
+    industry_metadata = _normalise(" ".join(classified_material.get("industries") or []))
     topics_metadata = _normalise(" ".join(material.get("topics") or []))
     matched: list[str] = []
     score = 0.0
@@ -95,11 +97,14 @@ def score_material_against_company(
     industry_match = False
     if industry_code and industry_code in industry_metadata:
         industry_match = True
-    elif industry_name and (
-        _contains_phrase(industry_metadata, industry_name)
-        or _contains_phrase(text, industry_name)
-    ):
-        industry_match = True
+    elif industry_name:
+        company_industries = classify_material({"title": industry_name})["industries"]
+        industry_match = (
+            _contains_phrase(industry_metadata, industry_name)
+            or _contains_phrase(text, industry_name)
+            or any(_contains_phrase(industry_metadata, label) for label in company_industries)
+            or any(_contains_phrase(text, label) for label in company_industries)
+        )
     if industry_match:
         score += SCORING_WEIGHTS["industry"]
         matched.append("industry")
@@ -158,7 +163,8 @@ def retrieve_candidate_materials(
         return []
 
     ranked: list[RankedMaterial] = []
-    for material in materials:
+    for raw_material in materials:
+        material = classify_material(raw_material)
         score, matched = score_material_against_company(company_features, material)
         ranked.append(
             RankedMaterial(
