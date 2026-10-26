@@ -6,7 +6,7 @@
 """
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 # ---------- Профиль компании ----------
@@ -90,6 +90,21 @@ class Interpretation(BaseModel):
     bank_assessment: list[Claim] = Field(default_factory=list)
     basis: list[SourceRef] = Field(default_factory=list)      # на чём основан вывод
     trace_id: str | None = None
+
+
+class InterpretationFollowupRequest(BaseModel):
+    """Request body for a contextual follow-up about an event."""
+    company_id: str
+    question: str = Field(min_length=1, max_length=1000)
+    previous_trace_id: str | None = Field(default=None, max_length=64)
+
+    @field_validator("question")
+    @classmethod
+    def normalize_question(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("question must not be blank")
+        return value
 
 
 # ---------- Трейс ----------

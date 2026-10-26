@@ -21,7 +21,14 @@ from ..agent.prompts import build_interpretation_messages
 from ..agent.retrieval import EvidenceSearchResult, search_additional_evidence
 from ..ml.pipeline import build_ranked_events_for_company, find_event_materials
 from ..models import AgentRun, ToolCall, User
-from ..schemas import Claim, FeedResponse, Interpretation, RankedEvent, SourceRef
+from ..schemas import (
+    Claim,
+    FeedResponse,
+    Interpretation,
+    InterpretationFollowupRequest,
+    RankedEvent,
+    SourceRef,
+)
 from ..services.profile import build_company_profile
 
 router = APIRouter(tags=["feed"])
@@ -54,7 +61,51 @@ def event_interpretation(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    """Return a source-grounded interpretation, falling back to the current scaffold."""
+    """Return the initial source-grounded interpretation for an event."""
+    return _build_event_interpretation(
+        event_id=event_id,
+        company_id=company_id,
+        question=None,
+        previous_trace_id=None,
+        db=db,
+        user=user,
+    )
+
+
+@router.post(
+    "/events/{event_id}/interpretation/followup",
+    response_model=Interpretation,
+)
+def event_interpretation_followup(
+    event_id: str,
+    request: InterpretationFollowupRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Answer a follow-up using a prior trace and currently available sources."""
+    return _build_event_interpretation(
+        event_id=event_id,
+        company_id=request.company_id,
+        question=request.question,
+        previous_trace_id=request.previous_trace_id,
+        db=db,
+        user=user,
+    )
+
+
+def _build_event_interpretation(
+    *,
+    event_id: str,
+    company_id: str,
+    question: str | None,
+    previous_trace_id: str | None,
+    db: Session,
+    user: User,
+) -> Interpretation:
+    """Shared implementation for initial interpretation and follow-up requests."""
+    question = question.strip() if question and question.strip() else None
+    if previous_trace_id and not question:
+        raise HTTPException(status_code=422, detail="Для previous_trace_id нужен follow-up question")
     require_company_access(company_id, user)
     profile = build_company_profile(db, company_id)
     if profile is None:
@@ -64,6 +115,32 @@ def event_interpretation(
     if event is None:
         raise HTTPException(status_code=404, detail="Событие не найдено для этой компании")
 
+    previous_interpretation = None
+    previous_context_text = ""
+    if previous_trace_id:
+        previous_run = db.get(AgentRun, previous_trace_id)
+        if (
+            previous_run is None
+            or previous_run.kind != "interpretation"
+            or previous_run.status not in {"done", "degraded"}
+            or previous_run.user_id != user.id
+            or previous_run.company_id != company_id
+            or not previous_run.result
+        ):
+            raise HTTPException(status_code=404, detail="Предыдущая интерпретация не найдена")
+        try:
+            previous = Interpretation.model_validate(previous_run.result)
+        except ValueError:
+            raise HTTPException(status_code=404, detail="Предыдущая интерпретация не найдена") from None
+        if previous.event_id != event_id or previous.company_id != company_id:
+            raise HTTPException(status_code=404, detail="Предыдущая интерпретация не найдена")
+        previous_interpretation = _summarize_previous_interpretation(previous)
+        previous_context_text = " ".join(
+            claim["text"]
+            for section in previous_interpretation.values()
+            for claim in section
+        )
+
     run_id = str(uuid.uuid4())
     run = AgentRun(
         id=run_id,
@@ -71,7 +148,11 @@ def event_interpretation(
         company_id=company_id,
         kind="interpretation",
         status="running",
-        request={"event_id": event_id},
+        request={
+            "event_id": event_id,
+            "is_followup": bool(question),
+            "previous_trace_id": previous_trace_id,
+        },
     )
     db.add(run)
     db.commit()
@@ -81,6 +162,8 @@ def event_interpretation(
             db,
             event=event,
             bank_materials=bank_materials,
+            query_text=f"{question or ''} {previous_context_text}",
+            force_search=bool(question),
         )
     except Exception as exc:
         db.rollback()
@@ -164,6 +247,8 @@ def event_interpretation(
                 "added_news_count": len(search_result.added_news_ids),
                 "added_bank_material_count": len(search_result.added_bank_ids),
             },
+            followup_question=question,
+            previous_interpretation=previous_interpretation,
         )
         if route.model_id:
             cache_key = interpretation_cache_key(
@@ -173,6 +258,8 @@ def event_interpretation(
             )
             run.request = {
                 "event_id": event_id,
+                "is_followup": bool(question),
+                "previous_trace_id": previous_trace_id,
                 "model": route.model_id,
                 "route": route.name,
                 "route_reason": route.reason,
@@ -346,6 +433,29 @@ def event_interpretation(
         run.finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
         db.commit()
     return fallback
+
+def _summarize_previous_interpretation(
+    interpretation: Interpretation,
+) -> dict[str, list[dict[str, str]]]:
+    """Bound the prior answer included as untrusted conversational context."""
+    sections: dict[str, list[dict[str, str]]] = {}
+    for field in (
+        "what_happened",
+        "why_important",
+        "consequences",
+        "suggested_actions",
+        "bank_assessment",
+    ):
+        sections[field] = [
+            {
+                "text": claim.text[:500],
+                "origin": claim.origin,
+                "source_ids": [ref.source_id for ref in claim.source_refs[:5]],
+            }
+            for claim in getattr(interpretation, field)[:3]
+        ]
+    return sections
+
 
 def _baseline_interpretation(
     *,
