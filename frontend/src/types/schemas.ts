@@ -28,6 +28,31 @@ export interface RankedEvent {
   bank_analytics_refs: SourceRef[];
 }
 
+export interface BriefingEvent {
+  event_id: string;
+  title: string;
+  relevance_score: number;
+  event_type?: string | null;
+  published_at?: string | null;
+  url?: string | null;
+}
+
+export interface BriefingProduct {
+  name: string;
+  reason: string;
+}
+
+export interface CompanyBriefing {
+  company_id: string;
+  generated_at: string;
+  summary: string;
+  top_events: BriefingEvent[];
+  key_risks: string[];
+  urgent_actions: string[];
+  focus_products: BriefingProduct[];
+  share_text: string;
+}
+
 export interface Claim {
   text: string;
   origin: OriginType;

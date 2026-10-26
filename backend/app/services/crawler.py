@@ -28,6 +28,29 @@ from ..models import NewsArticle
 
 logger = logging.getLogger(__name__)
 
+
+def _repair_mojibake(value: str | None) -> str:
+    """Repair UTF-8 text that an incorrectly labelled feed decoded as legacy text."""
+    if not value:
+        return ""
+    original = value
+    candidates: list[str] = []
+    for legacy_encoding in ("latin-1", "cp1251"):
+        try:
+            candidate = value.encode(legacy_encoding).decode("utf-8")
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            continue
+        if candidate != value:
+            candidates.append(candidate)
+
+    def corruption_score(text: str) -> int:
+        return sum(ord(char) < 32 and char not in "\t\n\r" for char in text) * 3 + sum(
+            text.count(marker) for marker in ("Ð", "Ñ", "Ã", "Â", "Рњ", "РЎ")
+        )
+
+    improved = [candidate for candidate in candidates if corruption_score(candidate) < corruption_score(original)]
+    return max(improved, key=lambda text: sum("\u0400" <= char <= "\u04ff" for char in text), default=original)
+
 # Популярные деловые RSS-ленты для мониторинга
 DEFAULT_RSS_FEEDS: list[dict[str, str]] = [
     {
@@ -116,15 +139,23 @@ def fetch_rss_feed(feed_url: str, source_name: str, timeout: int = 5) -> list[di
         with urllib.request.urlopen(req, timeout=timeout) as response:
             content = response.read()
             root = ET.fromstring(content)
-            for item in root.findall(".//item"):
+            # RSS 2.0 and Atom feeds use different entry structures/namespaces.
+            items = root.findall(".//item") or root.findall(".//{*}entry")
+            for item in items:
                 title_elem = item.find("title")
-                desc_elem = item.find("description")
+                desc_elem = next(
+                    (item.find(tag) for tag in ("description", "{*}summary", "{*}content") if item.find(tag) is not None),
+                    None,
+                )
                 link_elem = item.find("link")
-                pub_elem = item.find("pubDate")
+                pub_elem = next(
+                    (item.find(tag) for tag in ("pubDate", "{*}published", "{*}updated") if item.find(tag) is not None),
+                    None,
+                )
 
-                title = clean_html(title_elem.text if title_elem is not None else "")
-                desc = clean_html(desc_elem.text if desc_elem is not None else "")
-                link = (link_elem.text or "").strip() if link_elem is not None else None
+                title = clean_html(_repair_mojibake(title_elem.text if title_elem is not None else ""))
+                desc = clean_html(_repair_mojibake(desc_elem.text if desc_elem is not None else ""))
+                link = (link_elem.get("href") or link_elem.text or "").strip() if link_elem is not None else None
                 pub_date = (pub_elem.text or "").strip() if pub_elem is not None else None
 
                 if title and desc:
@@ -155,7 +186,7 @@ def collect_news(
         collected.extend(items)
 
     # Если внешние RSS недоступны (песочница/офлайн) или включен fallback — дополняем качественным набором
-    if include_fallback or not collected:
+    if include_fallback:
         for item in FALLBACK_BUSINESS_NEWS:
             collected.append({
                 "title": item["title"],
@@ -223,19 +254,11 @@ def process_and_save_news(db: Session, raw_articles: list[dict[str, Any]]) -> di
     inserted_count = 0
     if rows_to_insert:
         stmt = insert(NewsArticle).values(rows_to_insert)
-        stmt = stmt.on_conflict_do_update(
-            index_elements=["id"],
-            set_={
-                "title": stmt.excluded.title,
-                "text": stmt.excluded.text,
-                "industries": stmt.excluded.industries,
-                "topics": stmt.excluded.topics,
-                "event_type": stmt.excluded.event_type,
-            },
-        )
-        db.execute(stmt)
+        # The unique content_hash index is the final guard against concurrent
+        # crawler instances inserting the same article at the same time.
+        stmt = stmt.on_conflict_do_nothing(index_elements=["content_hash"]).returning(NewsArticle.id)
+        inserted_count = len(db.execute(stmt).all())
         db.commit()
-        inserted_count = len(rows_to_insert)
 
     return {
         "fetched": len(raw_articles),

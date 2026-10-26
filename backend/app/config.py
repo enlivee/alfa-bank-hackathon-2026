@@ -79,6 +79,8 @@ class Settings(BaseSettings):
 
     # --- Ingest ---
     data_dir: str = str(_BACKEND_ROOT / "data")
+    news_crawl_enabled: bool = True
+    news_crawl_interval_minutes: int = Field(default=30, ge=1, le=1440)
 
     @property
     def cors_origin_list(self) -> list[str]:
