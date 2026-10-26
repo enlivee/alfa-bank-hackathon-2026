@@ -1,4 +1,6 @@
 from contextlib import asynccontextmanager
+import asyncio
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -11,6 +13,29 @@ from . import models as _models  # noqa: F401 — регистрация ORM-м�
 from .routers import admin, auth, companies, feed, search, traces
 from .services.ingest import ingest_data_dir
 from .services.seed import seed_users
+from .services.crawler import crawl_and_ingest
+
+logger = logging.getLogger(__name__)
+
+
+def _scheduled_news_crawl() -> dict[str, int]:
+    db = SessionLocal()
+    try:
+        return crawl_and_ingest(db, include_fallback=False)
+    finally:
+        db.close()
+
+
+async def _news_crawl_loop() -> None:
+    """Run RSS collection periodically without blocking the API event loop."""
+    interval = settings.news_crawl_interval_minutes * 60
+    while True:
+        await asyncio.sleep(interval)
+        try:
+            result = await asyncio.to_thread(_scheduled_news_crawl)
+            logger.info("Scheduled news crawl completed: %s", result)
+        except Exception:
+            logger.exception("Scheduled news crawl failed")
 
 
 def _ensure_schema() -> None:
@@ -36,7 +61,18 @@ async def lifespan(_app: FastAPI):
     _ensure_schema()
     if settings.env == "dev":
         _bootstrap_dev_data()
-    yield
+    crawl_task = None
+    if settings.news_crawl_enabled:
+        crawl_task = asyncio.create_task(_news_crawl_loop(), name="news-rss-crawler")
+    try:
+        yield
+    finally:
+        if crawl_task is not None:
+            crawl_task.cancel()
+            try:
+                await crawl_task
+            except asyncio.CancelledError:
+                pass
 
 
 app = FastAPI(
