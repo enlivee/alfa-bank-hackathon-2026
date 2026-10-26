@@ -12,7 +12,14 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .interpretation import InterpretationDraft
+try:
+    from .interpretation import InterpretationDraft
+except ImportError:
+    import sys
+    _BACKEND_ROOT = Path(__file__).resolve().parents[2]
+    if str(_BACKEND_ROOT) not in sys.path:
+        sys.path.insert(0, str(_BACKEND_ROOT))
+    from app.agent.interpretation import InterpretationDraft
 
 _FIELD_ORIGIN = {
     "what_happened": "fact",
