@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { CompanyProfile, CompanyGraph, RankedEvent, Interpretation, Trace, UserSession, CompanyListItem } from '../types/schemas';
+import type { CompanyProfile, CompanyGraph, RankedEvent, Interpretation, Trace, UserSession, CompanyListItem, CompanyBriefing } from '../types/schemas';
 
 const API_BASE = '/api';
 
@@ -91,6 +91,14 @@ export const api = {
       headers: { Authorization: `Bearer ${token}` },
     });
     return res.data.events || [];
+  },
+
+  // Утренний дайджест финансового директора
+  async getCompanyBriefing(companyId: string, token: string): Promise<CompanyBriefing> {
+    const res = await client.get(`/companies/${companyId}/briefing`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return res.data;
   },
 
   // Интерпретация события (6 блоков)

@@ -4,7 +4,8 @@ import { CompanyContextCard } from './components/CompanyContextCard';
 import { EventCard } from './components/EventCard';
 import { EventDetailsModal } from './components/EventDetailsModal';
 import { LoginModal } from './components/LoginModal';
-import type { CompanyProfile, CompanyGraph, RankedEvent, Interpretation, Trace, UserSession, CompanyListItem } from './types/schemas';
+import { MorningBriefing } from './components/MorningBriefing';
+import type { CompanyProfile, CompanyGraph, RankedEvent, Interpretation, Trace, UserSession, CompanyListItem, CompanyBriefing } from './types/schemas';
 import { api } from './services/api';
 import { Filter, Layers, ShieldCheck, Wallet, CreditCard, Globe2, AlertCircle } from 'lucide-react';
 
@@ -21,6 +22,9 @@ export function App() {
   const [profile, setProfile] = useState<CompanyProfile | null>(null);
   const [graph, setGraph] = useState<CompanyGraph | null>(null);
   const [feed, setFeed] = useState<RankedEvent[]>([]);
+  const [briefing, setBriefing] = useState<CompanyBriefing | null>(null);
+  const [briefingLoading, setBriefingLoading] = useState<boolean>(false);
+  const [briefingError, setBriefingError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
@@ -56,20 +60,34 @@ export function App() {
   const loadCompanyData = async (companyId: string, token: string) => {
     setLoading(true);
     setApiError(null);
+    setBriefing(null);
+    setBriefingLoading(true);
+    setBriefingError(null);
     try {
-      const [profData, graphData, feedData] = await Promise.all([
+      const briefingRequest = api.getCompanyBriefing(companyId, token)
+        .then((data) => ({ data, error: null as string | null }))
+        .catch((err) => ({
+          data: null,
+          error: err.response?.data?.detail || 'Не удалось загрузить утренний дайджест.',
+        }));
+      const [profData, graphData, feedData, briefingResult] = await Promise.all([
         api.getCompanyProfile(companyId, token),
         api.getCompanyGraph(companyId, token),
         api.getFeed(companyId, token),
+        briefingRequest,
       ]);
       setProfile(profData);
       setGraph(graphData);
       setFeed(feedData);
+      setBriefing(briefingResult.data);
+      setBriefingError(briefingResult.error);
     } catch (err: any) {
       console.error('Ошибка API при загрузке данных компании:', err);
       setApiError(err.response?.data?.detail || 'Ошибка загрузки данных из backend API.');
+      setBriefingError('Не удалось загрузить дайджест компании.');
     } finally {
       setLoading(false);
+      setBriefingLoading(false);
     }
   };
 
@@ -278,6 +296,8 @@ export function App() {
 
         {/* Главный экран: AI Аналитика рынка */}
         {activeSection === 'insights' && (
+          <div className="space-y-6">
+          <MorningBriefing briefing={briefing} loading={briefingLoading} error={briefingError} />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             
             {/* Контекст клиента */}
@@ -356,6 +376,7 @@ export function App() {
               )}
             </section>
 
+          </div>
           </div>
         )}
       </main>
