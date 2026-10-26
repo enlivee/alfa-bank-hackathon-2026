@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 import uuid
 from datetime import datetime, timezone
 
@@ -306,7 +307,8 @@ def _build_event_interpretation(
         model_result = request_interpretation(db, messages=messages, route=route)
         if model_result.failure_code:
             raise LLMCallError(model_result.failure_code)
-        draft = InterpretationDraft.model_validate(json.loads(model_result.content))
+        cleaned_json = _extract_json_payload(model_result.content)
+        draft = InterpretationDraft.model_validate(json.loads(cleaned_json))
         interpretation = materialize_interpretation(
             draft,
             event=event,
@@ -433,6 +435,24 @@ def _build_event_interpretation(
         run.finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
         db.commit()
     return fallback
+
+def _extract_json_payload(raw: str) -> str:
+    """Extract valid JSON from LLM output, stripping Markdown code fences if present."""
+    raw = raw.strip()
+    if not raw:
+        return raw
+    match = re.search(r"```(?:json)?\s*(\{.*\})\s*```", raw, re.DOTALL)
+    if match:
+        return match.group(1).strip()
+    if raw.startswith("```"):
+        lines = [line for line in raw.splitlines() if not line.strip().startswith("```")]
+        raw = "\n".join(lines).strip()
+    start = raw.find("{")
+    end = raw.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        return raw[start:end + 1].strip()
+    return raw
+
 
 def _summarize_previous_interpretation(
     interpretation: Interpretation,

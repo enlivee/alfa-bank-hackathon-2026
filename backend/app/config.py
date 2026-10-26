@@ -73,7 +73,7 @@ class Settings(BaseSettings):
     llm_price_kimi_output_rub_per_1m: float = Field(
         default=270.0, ge=0, allow_inf_nan=False
     )
-    llm_max_completion_tokens: int = Field(default=1200, gt=0)
+    llm_max_completion_tokens: int = Field(default=2000, gt=0)
     llm_max_prompt_bytes: int = Field(default=32000, gt=0)
     llm_cache_ttl_hours: int = Field(default=24, ge=0, le=168)
 

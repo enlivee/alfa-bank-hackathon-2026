@@ -162,6 +162,15 @@ def request_interpretation(
         content = ""
     if not isinstance(content, str):
         content = ""
+    if not content.strip():
+        # Fallback for thinking models that place JSON in reasoning_content
+        try:
+            msg = result["choices"][0]["message"]
+            reasoning = msg.get("reasoning_content") or msg.get("reasoning") or ""
+            if isinstance(reasoning, str) and "{" in reasoning and "}" in reasoning:
+                content = reasoning
+        except (KeyError, IndexError, TypeError):
+            pass
 
     # Keep the advisory lock until the caller persists this billed call.
     return LLMResult(

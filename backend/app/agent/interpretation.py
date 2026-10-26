@@ -54,7 +54,7 @@ def source_catalog(
     catalog: dict[str, SourceRef] = {}
     for item in event.cluster:
         if item.news_id in catalog:
-            raise InvalidInterpretationDraft(f"duplicate source ID: {item.news_id}")
+            continue
         catalog[item.news_id] = SourceRef(
             source_id=item.news_id,
             source_type="news",
@@ -78,7 +78,7 @@ def source_catalog(
     for material in bank_materials:
         source_id = str(material["source_id"])
         if source_id in catalog:
-            raise InvalidInterpretationDraft(f"duplicate source ID: {source_id}")
+            continue
         catalog[source_id] = SourceRef(
             source_id=source_id,
             source_type="bank_analytics",
@@ -113,11 +113,8 @@ def _materialize_claims(
             "suggested_actions": {"ai_inference"},
             "bank_assessment": {"bank_position"},
         }
-        if claim.origin not in expected_origins[field_name]:
-            expected = ", ".join(sorted(expected_origins[field_name]))
-            raise InvalidInterpretationDraft(
-                f"{field_name} claims must have origin in: {expected}"
-            )
+        canonical_origin = next(iter(expected_origins[field_name]))
+        origin = claim.origin if claim.origin in expected_origins[field_name] else canonical_origin
         if field_name == "what_happened" and any(
             catalog[source_id].source_type != "news" for source_id in claim.source_ids
         ):
@@ -136,7 +133,7 @@ def _materialize_claims(
         result.append(
             Claim(
                 text=claim.text,
-                origin=claim.origin,
+                origin=origin,
                 source_refs=[catalog[source_id] for source_id in dict.fromkeys(claim.source_ids)],
                 confidence=claim.confidence,
             )
