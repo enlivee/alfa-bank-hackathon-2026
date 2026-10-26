@@ -295,13 +295,13 @@ export function App() {
               <div>
                 <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2.5 flex items-center justify-between">
                   <span>Профиль клиента в банке</span>
-                  <span className="text-[11px] font-normal text-slate-500">Контекст из FastAPI</span>
+                  <span className="text-[11px] font-normal text-slate-500">Данные профиля</span>
                 </h2>
                 {profile ? (
                   <CompanyContextCard profile={profile} graph={graph || undefined} />
                 ) : (
                   <div className="bg-white p-6 rounded-2xl border border-slate-200 text-center text-xs text-slate-400 animate-pulse">
-                    Загрузка профиля компании из API...
+                    Загрузка профиля компании...
                   </div>
                 )}
               </div>
@@ -332,7 +332,7 @@ export function App() {
                 </div>
 
                 <div className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
-                  <span>FastAPI + ML-слой</span>
+                  <span>Мониторинг рисков</span>
                   <span className="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
                 </div>
               </div>
@@ -360,7 +360,7 @@ export function App() {
                     Пока нет загруженных событий в ленте
                   </p>
                   <p className="text-xs text-slate-500">
-                    Убедитесь, что в БД импортированы новости (`POST /admin/ingest` или файлы `news_articles.csv` в `data/`).
+                    По выбранным критериям новых событий не обнаружено. Выберите другой фильтр или обновите ленту.
                   </p>
                 </div>
               )}

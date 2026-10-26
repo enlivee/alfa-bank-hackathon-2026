@@ -101,7 +101,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {isCompanyOpen && (
               <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-xl py-2 z-50">
                 <div className="px-3 py-1 text-[11px] font-bold text-slate-400 uppercase border-b border-slate-100 pb-2 mb-1">
-                  Выбор компании из БД (FastAPI /companies):
+                  Выберите компанию клиента:
                 </div>
                 {availableCompanies.length > 0 ? (
                   availableCompanies.map((comp) => (
