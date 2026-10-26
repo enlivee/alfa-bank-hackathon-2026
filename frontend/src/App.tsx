@@ -6,7 +6,7 @@ import { EventDetailsModal } from './components/EventDetailsModal';
 import { LoginModal } from './components/LoginModal';
 import type { CompanyProfile, CompanyGraph, RankedEvent, Interpretation, Trace, UserSession, CompanyListItem } from './types/schemas';
 import { api } from './services/api';
-import { Filter, Layers, ShieldCheck, ArrowRight, Wallet, CreditCard, Globe2, AlertCircle } from 'lucide-react';
+import { Filter, Layers, ShieldCheck, Wallet, CreditCard, Globe2, AlertCircle } from 'lucide-react';
 
 export function App() {
   const [session, setSession] = useState<UserSession | null>(() => {
@@ -169,16 +169,6 @@ export function App() {
                   Прямые ссылки на первоисточники
                 </span>
               </div>
-            </div>
-
-            <div className="shrink-0 flex md:flex-col gap-2">
-              <button
-                onClick={() => setActiveSection('insights')}
-                className="px-4 py-2.5 bg-[#f83a2a] hover:bg-[#d92213] text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>Лента инсайтов</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
             </div>
           </div>
         </div>
