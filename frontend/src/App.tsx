@@ -100,12 +100,12 @@ export function App() {
     setTrace(null);
     setLoadingModal(true);
     try {
-      const [interpData, traceData] = await Promise.all([
-        api.getInterpretation(event.event_id, selectedCompanyId, session.token),
-        api.getTrace(`RUN_TRACE_001_${selectedCompanyId}`, session.token).catch(() => null),
-      ]);
+      const interpData = await api.getInterpretation(event.event_id, selectedCompanyId, session.token);
       setInterpretation(interpData);
-      setTrace(traceData);
+      if (interpData.trace_id) {
+        const traceData = await api.getTrace(interpData.trace_id, session.token).catch(() => null);
+        setTrace(traceData);
+      }
     } catch (err) {
       console.error('Ошибка загрузки интерпретации:', err);
     } finally {
