@@ -10,7 +10,7 @@ from sqlalchemy import inspect, text
 from .config import settings
 from .db import Base, SessionLocal, engine
 from . import models as _models  # noqa: F401 — регистрация ORM-моделей
-from .routers import admin, auth, companies, feed, search, traces
+from .routers import admin, auth, briefing, companies, feed, search, traces
 from .services.ingest import ingest_data_dir
 from .services.seed import seed_users
 from .services.crawler import crawl_and_ingest
@@ -95,6 +95,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(companies.router)
+app.include_router(briefing.router)
 app.include_router(admin.router)
 app.include_router(traces.router)
 app.include_router(feed.router)

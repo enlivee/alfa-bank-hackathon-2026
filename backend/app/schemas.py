@@ -194,6 +194,31 @@ class FeedResponse(BaseModel):
     note: str | None = None
 
 
+class BriefingEvent(BaseModel):
+    event_id: str
+    title: str
+    relevance_score: float
+    event_type: str | None = None
+    published_at: str | None = None
+    url: str | None = None
+
+
+class BriefingProduct(BaseModel):
+    name: str
+    reason: str
+
+
+class CompanyBriefing(BaseModel):
+    company_id: str
+    generated_at: str
+    summary: str
+    top_events: list[BriefingEvent] = Field(default_factory=list)
+    key_risks: list[str] = Field(default_factory=list)
+    urgent_actions: list[str] = Field(default_factory=list)
+    focus_products: list[BriefingProduct] = Field(default_factory=list)
+    share_text: str
+
+
 class AgentRunCreate(BaseModel):
     run_id: str | None = None
     company_id: str | None = None
